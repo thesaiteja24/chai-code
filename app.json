@@ -10,14 +10,17 @@
       "**/*"
     ],
     "ios": {
+      "bundleIdentifier": "com.portl.app",
       "supportsTablet": false
     },
     "android": {
+      "package": "com.portl.app",
       "adaptiveIcon": {
         "backgroundColor": "#F7F4EF"
       }
     },
     "plugins": [
+      "expo-dev-client",
       "expo-router",
       "expo-secure-store",
       "expo-notifications"

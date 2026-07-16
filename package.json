@@ -5,8 +5,11 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "start:dev": "expo start --dev-client",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "dev:android": "expo run:android",
+    "dev:ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },
@@ -16,6 +19,7 @@
     "@tanstack/react-query": "latest",
     "expo": "latest",
     "expo-constants": "latest",
+    "expo-dev-client": "^57.0.6",
     "expo-linking": "latest",
     "expo-notifications": "latest",
     "expo-router": "latest",
@@ -33,8 +37,8 @@
     "react-native-screens": "latest",
     "react-native-svg": "latest",
     "react-native-url-polyfill": "latest",
-    "zustand": "latest",
-    "zod": "latest"
+    "zod": "latest",
+    "zustand": "latest"
   },
   "devDependencies": {
     "@types/react": "latest",
