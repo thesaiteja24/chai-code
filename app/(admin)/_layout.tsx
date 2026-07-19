@@ -1,21 +1,32 @@
-import { Tabs } from "expo-router";
-import { Building2, LayoutDashboard, Settings, Settings2 } from "lucide-react-native";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
 
 import { colors } from "@/theme/colors";
 
 export default function AdminLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.tabInactive
-      }}
+    <NativeTabs
+      backgroundColor={colors.surface}
+      iconColor={{ default: colors.tabInactive, selected: colors.primary }}
+      indicatorColor={colors.primarySoft}
+      labelStyle={{ default: { color: colors.tabInactive }, selected: { color: colors.primary } }}
+      tabBarRespectsIMEInsets
     >
-      <Tabs.Screen name="dashboard" options={{ title: "Overview", tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size} /> }} />
-      <Tabs.Screen name="residents" options={{ title: "Residents", tabBarIcon: ({ color, size }) => <Building2 color={color} size={size} /> }} />
-      <Tabs.Screen name="operations" options={{ title: "Ops", tabBarIcon: ({ color, size }) => <Settings2 color={color} size={size} /> }} />
-      <Tabs.Screen name="settings" options={{ title: "Settings", tabBarIcon: ({ color, size }) => <Settings color={color} size={size} /> }} />
-    </Tabs>
+      <NativeTabs.Trigger name="dashboard">
+        <NativeTabs.Trigger.Label>Overview</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "rectangle.3.group", selected: "rectangle.3.group.fill" }} md="dashboard" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="residents">
+        <NativeTabs.Trigger.Label>Residents</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "building.2", selected: "building.2.fill" }} md="apartment" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="operations">
+        <NativeTabs.Trigger.Label>Ops</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "checklist", selected: "checklist.checked" }} md="fact_check" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "gearshape", selected: "gearshape.fill" }} md="settings" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

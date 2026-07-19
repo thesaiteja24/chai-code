@@ -1,21 +1,32 @@
-import { Tabs } from "expo-router";
-import { Bell, Home, UserRound, UsersRound } from "lucide-react-native";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
 
 import { colors } from "@/theme/colors";
 
 export default function ResidentLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.tabInactive
-      }}
+    <NativeTabs
+      backgroundColor={colors.surface}
+      iconColor={{ default: colors.tabInactive, selected: colors.primary }}
+      indicatorColor={colors.primarySoft}
+      labelStyle={{ default: { color: colors.tabInactive }, selected: { color: colors.primary } }}
+      tabBarRespectsIMEInsets
     >
-      <Tabs.Screen name="home" options={{ title: "Home", tabBarIcon: ({ color, size }) => <Home color={color} size={size} /> }} />
-      <Tabs.Screen name="visitors" options={{ title: "Visitors", tabBarIcon: ({ color, size }) => <UsersRound color={color} size={size} /> }} />
-      <Tabs.Screen name="community" options={{ title: "Community", tabBarIcon: ({ color, size }) => <Bell color={color} size={size} /> }} />
-      <Tabs.Screen name="profile" options={{ title: "Settings", tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }} />
-    </Tabs>
+      <NativeTabs.Trigger name="home">
+        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="visitors">
+        <NativeTabs.Trigger.Label>Visitors</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "person.2", selected: "person.2.fill" }} md="groups" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="community">
+        <NativeTabs.Trigger.Label>Community</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "bell", selected: "bell.fill" }} md="notifications" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="profile">
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "gearshape", selected: "gearshape.fill" }} md="settings" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

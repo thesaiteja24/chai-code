@@ -1,13 +1,24 @@
-import { Tabs } from "expo-router";
-import { Building2, Settings } from "lucide-react-native";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
 
 import { colors } from "@/theme/colors";
 
 export default function SuperAdminLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.tabInactive }}>
-      <Tabs.Screen name="dashboard" options={{ title: "Societies", tabBarIcon: ({ color, size }) => <Building2 color={color} size={size} /> }} />
-      <Tabs.Screen name="settings" options={{ title: "Settings", tabBarIcon: ({ color, size }) => <Settings color={color} size={size} /> }} />
-    </Tabs>
+    <NativeTabs
+      backgroundColor={colors.surface}
+      iconColor={{ default: colors.tabInactive, selected: colors.primary }}
+      indicatorColor={colors.primarySoft}
+      labelStyle={{ default: { color: colors.tabInactive }, selected: { color: colors.primary } }}
+      tabBarRespectsIMEInsets
+    >
+      <NativeTabs.Trigger name="dashboard">
+        <NativeTabs.Trigger.Label>Societies</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "building.2", selected: "building.2.fill" }} md="apartment" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "gearshape", selected: "gearshape.fill" }} md="settings" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

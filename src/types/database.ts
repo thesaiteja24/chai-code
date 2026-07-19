@@ -12,12 +12,18 @@ export type Database = {
           created_at: string;
           updated_at: string;
         };
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+        Relationships: [];
       };
       platform_admins: {
         Row: {
           user_id: string;
           created_at: string;
         };
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+        Relationships: [];
       };
       society_memberships: {
         Row: {
@@ -29,6 +35,9 @@ export type Database = {
           created_at: string;
           updated_at: string;
         };
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+        Relationships: [];
       };
       staff_members: {
         Row: {
@@ -42,7 +51,153 @@ export type Database = {
           is_active: boolean;
           created_at: string;
         };
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+        Relationships: [];
+      };
+      flats: {
+        Row: {
+          id: string;
+          society_id: string;
+          tower_id: string;
+          flat_number: string;
+          floor_number: number | null;
+          created_at: string;
+        };
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+        Relationships: [];
+      };
+      flat_members: {
+        Row: {
+          id: string;
+          society_id: string;
+          flat_id: string;
+          membership_id: string;
+          member_type: "owner" | "tenant" | "family_member" | "occupant";
+          is_primary: boolean;
+          can_approve_visitors: boolean;
+          can_book_amenities: boolean;
+          move_in_date: string | null;
+          move_out_date: string | null;
+          created_at: string;
+        };
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+        Relationships: [];
+      };
+      visitors: {
+        Row: {
+          id: string;
+          society_id: string;
+          full_name: string;
+          phone: string | null;
+          vehicle_number: string | null;
+          visitor_type: "guest" | "delivery" | "cab" | "service_staff";
+          company_name: string | null;
+          photo_url: string | null;
+          created_at: string;
+        };
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+        Relationships: [];
+      };
+      visitor_requests: {
+        Row: {
+          id: string;
+          society_id: string;
+          visitor_id: string;
+          destination_flat_id: string;
+          requested_by: string | null;
+          request_source: "guard_request" | "resident_preapproval" | "admin_created";
+          status: "pending" | "approved" | "rejected" | "expired" | "cancelled";
+          purpose: string | null;
+          expected_arrival_at: string | null;
+          valid_from: string;
+          valid_until: string | null;
+          decided_by: string | null;
+          decided_at: string | null;
+          rejection_reason: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+        Relationships: [];
+      };
+      visit_entries: {
+        Row: {
+          id: string;
+          society_id: string;
+          visitor_request_id: string | null;
+          visitor_id: string;
+          flat_id: string;
+          entry_gate_id: string | null;
+          exit_gate_id: string | null;
+          entered_by: string | null;
+          exited_by: string | null;
+          entered_at: string;
+          exited_at: string | null;
+          entry_method: "manual" | "preapproved" | "approved_request";
+          notes: string | null;
+        };
+        Insert: Record<string, unknown>;
+        Update: Record<string, unknown>;
+        Relationships: [];
       };
     };
+    Views: Record<string, never>;
+    Functions: {
+      approve_visitor_request: {
+        Args: { p_request_id: string; p_note?: string | null };
+        Returns: Database["public"]["Tables"]["visitor_requests"]["Row"];
+      };
+      reject_visitor_request: {
+        Args: { p_request_id: string; p_reason?: string | null };
+        Returns: Database["public"]["Tables"]["visitor_requests"]["Row"];
+      };
+      create_preapproved_visit: {
+        Args: {
+          p_flat_id: string;
+          p_visitor_name: string;
+          p_visitor_phone?: string | null;
+          p_visitor_type?: Database["public"]["Tables"]["visitors"]["Row"]["visitor_type"];
+          p_valid_from?: string;
+          p_valid_until?: string | null;
+          p_purpose?: string | null;
+          p_vehicle_number?: string | null;
+          p_company_name?: string | null;
+        };
+        Returns: Database["public"]["Tables"]["visitor_requests"]["Row"];
+      };
+      create_guard_visitor_request: {
+        Args: {
+          p_flat_id: string;
+          p_visitor_name: string;
+          p_visitor_phone?: string | null;
+          p_visitor_type?: Database["public"]["Tables"]["visitors"]["Row"]["visitor_type"];
+          p_purpose?: string | null;
+          p_vehicle_number?: string | null;
+          p_company_name?: string | null;
+          p_expected_arrival_at?: string;
+          p_valid_until?: string | null;
+        };
+        Returns: Database["public"]["Tables"]["visitor_requests"]["Row"];
+      };
+      cancel_visitor_request: {
+        Args: { p_request_id: string };
+        Returns: Database["public"]["Tables"]["visitor_requests"]["Row"];
+      };
+      mark_visitor_entry: {
+        Args: { p_request_id: string; p_gate_id?: string | null; p_notes?: string | null };
+        Returns: Database["public"]["Tables"]["visit_entries"]["Row"];
+      };
+      mark_visitor_exit: {
+        Args: { p_entry_id: string; p_gate_id?: string | null };
+        Returns: Database["public"]["Tables"]["visit_entries"]["Row"];
+      };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
   };
 };
