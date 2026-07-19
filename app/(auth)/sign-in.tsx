@@ -1,12 +1,10 @@
 import { AuthForm } from "@/features/auth/AuthForm";
-import { AppHeader } from "@/components/layout/AppHeader";
-import { Screen } from "@/components/layout/Screen";
+import { BaseScreen } from "@/components/ui/base-screen";
 
 export default function SignInScreen() {
   return (
-    <Screen>
-      <AppHeader title="Portl" subtitle="Sign in to manage your society workflows." />
-      <AuthForm mode="sign-in" />
-    </Screen>
+    <BaseScreen title="Portl" subtitle="Sign in to manage your society workflows.">
+      <AuthForm />
+    </BaseScreen>
   );
 }

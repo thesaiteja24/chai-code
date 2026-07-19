@@ -5,6 +5,9 @@ export const queryClient = new QueryClient({
     queries: {
       retry: 1,
       staleTime: 20_000
+    },
+    mutations: {
+      retry: false
     }
   }
 });

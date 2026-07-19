@@ -1,10 +1,10 @@
--- Required for demo auth hashing:
--- PGOPTIONS="-c app.demo_password=${DEMO_PASSWORD:-password} -c app.demo_password_salt=$DEMO_PASSWORD_SALT" supabase db reset
+-- Optional demo auth password:
+-- PGOPTIONS="-c app.demo_password=${DEMO_PASSWORD:-password}" supabase db reset
 do $$
 declare
   v_password text := coalesce(nullif(current_setting('app.demo_password', true), ''), 'password');
-  v_password_salt text := nullif(current_setting('app.demo_password_salt', true), '');
 
+  v_super_admin_user_id uuid;
   v_admin_user_id uuid;
   v_guard_user_id uuid;
   v_resident_user_id uuid;
@@ -37,9 +37,74 @@ declare
   v_preapproved_request_id uuid;
   v_approved_request_id uuid;
 begin
-  if v_password_salt is null then
-    raise exception 'Set app.demo_password_salt before running seed.sql';
-  end if;
+  insert into auth.instances (id, uuid, raw_base_config, created_at, updated_at)
+  values (
+    '00000000-0000-0000-0000-000000000000',
+    '00000000-0000-0000-0000-000000000000',
+    '{}',
+    now(),
+    now()
+  )
+  on conflict (id) do nothing;
+
+  select id into v_super_admin_user_id from auth.users where email = 'superadmin@portl';
+  v_super_admin_user_id := coalesce(v_super_admin_user_id, public.uuid_v7());
+
+  insert into auth.users (
+    id,
+    instance_id,
+    aud,
+    role,
+    email,
+    encrypted_password,
+    email_confirmed_at,
+    confirmation_token,
+    recovery_token,
+    email_change_token_new,
+    email_change,
+    email_change_token_current,
+    phone_change,
+    phone_change_token,
+    reauthentication_token,
+    email_change_confirm_status,
+    is_sso_user,
+    is_anonymous,
+    raw_app_meta_data,
+    raw_user_meta_data,
+    created_at,
+    updated_at
+  ) values (
+    v_super_admin_user_id,
+    '00000000-0000-0000-0000-000000000000',
+    'authenticated',
+    'authenticated',
+    'superadmin@portl',
+    extensions.crypt(v_password, extensions.gen_salt('bf')),
+    now(),
+    '', '', '', '', '', '', '', '', 0, false, false,
+    '{"provider":"email","providers":["email"]}'::jsonb,
+    '{"full_name":"Samira Super Admin"}'::jsonb,
+    now(),
+    now()
+  )
+  on conflict (id) do update
+  set
+    encrypted_password = excluded.encrypted_password,
+    email_confirmed_at = excluded.email_confirmed_at,
+    confirmation_token = excluded.confirmation_token,
+    recovery_token = excluded.recovery_token,
+    email_change_token_new = excluded.email_change_token_new,
+    email_change = excluded.email_change,
+    email_change_token_current = excluded.email_change_token_current,
+    phone_change = excluded.phone_change,
+    phone_change_token = excluded.phone_change_token,
+    reauthentication_token = excluded.reauthentication_token,
+    email_change_confirm_status = excluded.email_change_confirm_status,
+    is_sso_user = excluded.is_sso_user,
+    is_anonymous = excluded.is_anonymous,
+    raw_app_meta_data = excluded.raw_app_meta_data,
+    raw_user_meta_data = excluded.raw_user_meta_data,
+    updated_at = now();
 
   select id into v_admin_user_id from auth.users where email = 'admin@portl';
   v_admin_user_id := coalesce(v_admin_user_id, public.uuid_v7());
@@ -52,6 +117,17 @@ begin
     email,
     encrypted_password,
     email_confirmed_at,
+    confirmation_token,
+    recovery_token,
+    email_change_token_new,
+    email_change,
+    email_change_token_current,
+    phone_change,
+    phone_change_token,
+    reauthentication_token,
+    email_change_confirm_status,
+    is_sso_user,
+    is_anonymous,
     raw_app_meta_data,
     raw_user_meta_data,
     created_at,
@@ -62,8 +138,9 @@ begin
     'authenticated',
     'authenticated',
     'admin@portl',
-    crypt(v_password, v_password_salt),
+    extensions.crypt(v_password, extensions.gen_salt('bf')),
     now(),
+    '', '', '', '', '', '', '', '', 0, false, false,
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"full_name":"Aarav Admin"}'::jsonb,
     now(),
@@ -73,6 +150,17 @@ begin
   set
     encrypted_password = excluded.encrypted_password,
     email_confirmed_at = excluded.email_confirmed_at,
+    confirmation_token = excluded.confirmation_token,
+    recovery_token = excluded.recovery_token,
+    email_change_token_new = excluded.email_change_token_new,
+    email_change = excluded.email_change,
+    email_change_token_current = excluded.email_change_token_current,
+    phone_change = excluded.phone_change,
+    phone_change_token = excluded.phone_change_token,
+    reauthentication_token = excluded.reauthentication_token,
+    email_change_confirm_status = excluded.email_change_confirm_status,
+    is_sso_user = excluded.is_sso_user,
+    is_anonymous = excluded.is_anonymous,
     raw_app_meta_data = excluded.raw_app_meta_data,
     raw_user_meta_data = excluded.raw_user_meta_data,
     updated_at = now();
@@ -88,6 +176,17 @@ begin
     email,
     encrypted_password,
     email_confirmed_at,
+    confirmation_token,
+    recovery_token,
+    email_change_token_new,
+    email_change,
+    email_change_token_current,
+    phone_change,
+    phone_change_token,
+    reauthentication_token,
+    email_change_confirm_status,
+    is_sso_user,
+    is_anonymous,
     raw_app_meta_data,
     raw_user_meta_data,
     created_at,
@@ -98,8 +197,9 @@ begin
     'authenticated',
     'authenticated',
     'guard@portl',
-    crypt(v_password, v_password_salt),
+    extensions.crypt(v_password, extensions.gen_salt('bf')),
     now(),
+    '', '', '', '', '', '', '', '', 0, false, false,
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"full_name":"Gopal Guard"}'::jsonb,
     now(),
@@ -109,6 +209,17 @@ begin
   set
     encrypted_password = excluded.encrypted_password,
     email_confirmed_at = excluded.email_confirmed_at,
+    confirmation_token = excluded.confirmation_token,
+    recovery_token = excluded.recovery_token,
+    email_change_token_new = excluded.email_change_token_new,
+    email_change = excluded.email_change,
+    email_change_token_current = excluded.email_change_token_current,
+    phone_change = excluded.phone_change,
+    phone_change_token = excluded.phone_change_token,
+    reauthentication_token = excluded.reauthentication_token,
+    email_change_confirm_status = excluded.email_change_confirm_status,
+    is_sso_user = excluded.is_sso_user,
+    is_anonymous = excluded.is_anonymous,
     raw_app_meta_data = excluded.raw_app_meta_data,
     raw_user_meta_data = excluded.raw_user_meta_data,
     updated_at = now();
@@ -124,6 +235,17 @@ begin
     email,
     encrypted_password,
     email_confirmed_at,
+    confirmation_token,
+    recovery_token,
+    email_change_token_new,
+    email_change,
+    email_change_token_current,
+    phone_change,
+    phone_change_token,
+    reauthentication_token,
+    email_change_confirm_status,
+    is_sso_user,
+    is_anonymous,
     raw_app_meta_data,
     raw_user_meta_data,
     created_at,
@@ -134,8 +256,9 @@ begin
     'authenticated',
     'authenticated',
     'resident@portl',
-    crypt(v_password, v_password_salt),
+    extensions.crypt(v_password, extensions.gen_salt('bf')),
     now(),
+    '', '', '', '', '', '', '', '', 0, false, false,
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"full_name":"Riya Resident"}'::jsonb,
     now(),
@@ -145,6 +268,17 @@ begin
   set
     encrypted_password = excluded.encrypted_password,
     email_confirmed_at = excluded.email_confirmed_at,
+    confirmation_token = excluded.confirmation_token,
+    recovery_token = excluded.recovery_token,
+    email_change_token_new = excluded.email_change_token_new,
+    email_change = excluded.email_change,
+    email_change_token_current = excluded.email_change_token_current,
+    phone_change = excluded.phone_change,
+    phone_change_token = excluded.phone_change_token,
+    reauthentication_token = excluded.reauthentication_token,
+    email_change_confirm_status = excluded.email_change_confirm_status,
+    is_sso_user = excluded.is_sso_user,
+    is_anonymous = excluded.is_anonymous,
     raw_app_meta_data = excluded.raw_app_meta_data,
     raw_user_meta_data = excluded.raw_user_meta_data,
     updated_at = now();
@@ -160,6 +294,17 @@ begin
     email,
     encrypted_password,
     email_confirmed_at,
+    confirmation_token,
+    recovery_token,
+    email_change_token_new,
+    email_change,
+    email_change_token_current,
+    phone_change,
+    phone_change_token,
+    reauthentication_token,
+    email_change_confirm_status,
+    is_sso_user,
+    is_anonymous,
     raw_app_meta_data,
     raw_user_meta_data,
     created_at,
@@ -170,8 +315,9 @@ begin
     'authenticated',
     'authenticated',
     'resident2@portl',
-    crypt(v_password, v_password_salt),
+    extensions.crypt(v_password, extensions.gen_salt('bf')),
     now(),
+    '', '', '', '', '', '', '', '', 0, false, false,
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"full_name":"Kabir Resident"}'::jsonb,
     now(),
@@ -181,12 +327,61 @@ begin
   set
     encrypted_password = excluded.encrypted_password,
     email_confirmed_at = excluded.email_confirmed_at,
+    confirmation_token = excluded.confirmation_token,
+    recovery_token = excluded.recovery_token,
+    email_change_token_new = excluded.email_change_token_new,
+    email_change = excluded.email_change,
+    email_change_token_current = excluded.email_change_token_current,
+    phone_change = excluded.phone_change,
+    phone_change_token = excluded.phone_change_token,
+    reauthentication_token = excluded.reauthentication_token,
+    email_change_confirm_status = excluded.email_change_confirm_status,
+    is_sso_user = excluded.is_sso_user,
+    is_anonymous = excluded.is_anonymous,
     raw_app_meta_data = excluded.raw_app_meta_data,
     raw_user_meta_data = excluded.raw_user_meta_data,
     updated_at = now();
 
+  insert into auth.identities (
+    provider_id,
+    user_id,
+    identity_data,
+    provider,
+    last_sign_in_at,
+    created_at,
+    updated_at
+  )
+  select
+    seeded.user_id::text,
+    seeded.user_id,
+    jsonb_build_object(
+      'sub', seeded.user_id::text,
+      'email', seeded.email,
+      'email_verified', true,
+      'phone_verified', false
+    ),
+    'email',
+    now(),
+    now(),
+    now()
+  from (
+    values
+      (v_super_admin_user_id, 'superadmin@portl'),
+      (v_admin_user_id, 'admin@portl'),
+      (v_guard_user_id, 'guard@portl'),
+      (v_resident_user_id, 'resident@portl'),
+      (v_resident_two_user_id, 'resident2@portl')
+  ) as seeded(user_id, email)
+  on conflict (provider_id, provider) do update
+  set
+    user_id = excluded.user_id,
+    identity_data = excluded.identity_data,
+    last_sign_in_at = excluded.last_sign_in_at,
+    updated_at = excluded.updated_at;
+
   insert into public.profiles (id, full_name, phone)
   values
+    (v_super_admin_user_id, 'Samira Super Admin', '+919000000100'),
     (v_admin_user_id, 'Aarav Admin', '+919000000101'),
     (v_guard_user_id, 'Gopal Guard', '+919000000102'),
     (v_resident_user_id, 'Riya Resident', '+919000000103'),
@@ -196,6 +391,10 @@ begin
     full_name = excluded.full_name,
     phone = excluded.phone,
     updated_at = now();
+
+  insert into public.platform_admins (user_id)
+  values (v_super_admin_user_id)
+  on conflict (user_id) do nothing;
 
   insert into public.societies (name, address, city)
   select 'Portl Heights', '42 Lake View Road', 'Bengaluru'
@@ -244,7 +443,7 @@ begin
   insert into public.society_memberships (society_id, user_id, role, status)
   values
     (v_society_id, v_admin_user_id, 'admin', 'active'),
-    (v_society_id, v_guard_user_id, 'guard', 'active'),
+    (v_society_id, v_guard_user_id, 'staff', 'active'),
     (v_society_id, v_resident_user_id, 'resident', 'active'),
     (v_society_id, v_resident_two_user_id, 'resident', 'active')
   on conflict (society_id, user_id) do update
@@ -278,24 +477,34 @@ begin
     can_book_amenities = excluded.can_book_amenities,
     move_in_date = excluded.move_in_date;
 
-  insert into public.staff_members (society_id, name, role, phone, shift_label, is_active)
+  insert into public.staff_members (society_id, membership_id, name, staff_type, phone, shift_label, is_active)
+  values (v_society_id, v_guard_membership_id, 'Gopal Guard', 'guard', '+919000000102', '6 AM - 2 PM', true)
+  on conflict (membership_id) do update
+  set
+    staff_type = excluded.staff_type,
+    name = excluded.name,
+    phone = excluded.phone,
+    shift_label = excluded.shift_label,
+    is_active = excluded.is_active;
+
+  insert into public.staff_members (society_id, name, staff_type, phone, shift_label, is_active)
   select v_society_id, 'Manoj Kumar', 'Electrician', '+919100000001', '9 AM - 6 PM', true
   where not exists (
     select 1 from public.staff_members where society_id = v_society_id and name = 'Manoj Kumar'
   );
 
-  insert into public.staff_members (society_id, name, role, phone, shift_label, is_active)
+  insert into public.staff_members (society_id, name, staff_type, phone, shift_label, is_active)
   select v_society_id, 'Sana Sheikh', 'Facility Manager', '+919100000002', '10 AM - 7 PM', true
   where not exists (
     select 1 from public.staff_members where society_id = v_society_id and name = 'Sana Sheikh'
   );
 
   update public.staff_members
-  set role = 'Electrician', phone = '+919100000001', shift_label = '9 AM - 6 PM', is_active = true
+  set staff_type = 'Electrician', phone = '+919100000001', shift_label = '9 AM - 6 PM', is_active = true
   where society_id = v_society_id and name = 'Manoj Kumar';
 
   update public.staff_members
-  set role = 'Facility Manager', phone = '+919100000002', shift_label = '10 AM - 7 PM', is_active = true
+  set staff_type = 'Facility Manager', phone = '+919100000002', shift_label = '10 AM - 7 PM', is_active = true
   where society_id = v_society_id and name = 'Sana Sheikh';
 
   insert into public.service_providers (society_id, name, category, phone, rating, is_active)

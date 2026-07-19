@@ -15,7 +15,7 @@ export default function ResidentLayout() {
       <Tabs.Screen name="home" options={{ title: "Home", tabBarIcon: ({ color, size }) => <Home color={color} size={size} /> }} />
       <Tabs.Screen name="visitors" options={{ title: "Visitors", tabBarIcon: ({ color, size }) => <UsersRound color={color} size={size} /> }} />
       <Tabs.Screen name="community" options={{ title: "Community", tabBarIcon: ({ color, size }) => <Bell color={color} size={size} /> }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }} />
+      <Tabs.Screen name="profile" options={{ title: "Settings", tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }} />
     </Tabs>
   );
 }

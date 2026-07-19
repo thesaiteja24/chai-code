@@ -1,6 +1,8 @@
 import { supabase } from "@/lib/supabase";
 
-export async function signInWithEmail(email: string, password: string) {
+import type { LoginPayload } from "@/types/auth";
+
+export async function signInRequest({ email, password }: LoginPayload) {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
@@ -8,24 +10,16 @@ export async function signInWithEmail(email: string, password: string) {
   }
 }
 
-export async function signUpWithEmail(email: string, password: string, fullName: string) {
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: fullName
-      }
-    }
-  });
+export async function signOutRequest() {
+  const { error } = await supabase.auth.signOut();
 
   if (error) {
     throw error;
   }
 }
 
-export async function signOut() {
-  const { error } = await supabase.auth.signOut();
+export async function resetPasswordRequest(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
 
   if (error) {
     throw error;

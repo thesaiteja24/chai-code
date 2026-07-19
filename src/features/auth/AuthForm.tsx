@@ -1,49 +1,31 @@
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
-import { Link } from "expo-router";
+import { Alert, StyleSheet, View } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
-import { signInWithEmail, signUpWithEmail } from "@/services/auth";
-import { colors } from "@/theme/colors";
+import { useSignInMutation } from "@/hooks/queries/auth";
 import { spacing } from "@/theme/spacing";
-import { typography } from "@/theme/typography";
 
-type AuthFormProps = {
-  mode: "sign-in" | "sign-up";
-};
-
-export function AuthForm({ mode }: AuthFormProps) {
-  const [fullName, setFullName] = useState("");
+export function AuthForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isSubmitting, setSubmitting] = useState(false);
-
-  const isSignUp = mode === "sign-up";
+  const signIn = useSignInMutation();
 
   async function submit() {
-    if (!email.trim() || !password.trim() || (isSignUp && !fullName.trim())) {
+    if (!email.trim() || !password.trim()) {
       Alert.alert("Missing details", "Fill in the required fields to continue.");
       return;
     }
 
-    setSubmitting(true);
     try {
-      if (isSignUp) {
-        await signUpWithEmail(email.trim(), password, fullName.trim());
-      } else {
-        await signInWithEmail(email.trim(), password);
-      }
+      await signIn.mutateAsync({ email: email.trim(), password });
     } catch (error) {
       Alert.alert("Authentication failed", error instanceof Error ? error.message : "Try again.");
-    } finally {
-      setSubmitting(false);
     }
   }
 
   return (
     <View style={styles.container}>
-      {isSignUp ? <TextField label="Full name" value={fullName} onChangeText={setFullName} autoCapitalize="words" /> : null}
       <TextField
         label="Email"
         value={email}
@@ -59,10 +41,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         secureTextEntry
         autoCapitalize="none"
       />
-      <Button label={isSignUp ? "Create account" : "Sign in"} onPress={submit} loading={isSubmitting} />
-      <Link href={isSignUp ? "/(auth)/sign-in" : "/(auth)/sign-up"} style={styles.link}>
-        {isSignUp ? "Already have an account? Sign in" : "Need an account? Create one"}
-      </Link>
+      <Button label="Sign in" onPress={submit} loading={signIn.isPending} />
     </View>
   );
 }
@@ -70,11 +49,5 @@ export function AuthForm({ mode }: AuthFormProps) {
 const styles = StyleSheet.create({
   container: {
     gap: spacing.md
-  },
-  link: {
-    ...typography.body,
-    color: colors.primary,
-    textAlign: "center",
-    fontWeight: "700"
   }
 });

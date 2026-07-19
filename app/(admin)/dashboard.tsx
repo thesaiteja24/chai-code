@@ -1,20 +1,31 @@
-import { StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import { StyleSheet, Text, View } from "react-native";
 
-import { AppHeader } from "@/components/layout/AppHeader";
-import { Screen } from "@/components/layout/Screen";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { BaseScreen } from "@/components/ui/base-screen";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { StatTile } from "@/components/ui/StatTile";
+import { colors } from "@/theme/colors";
+import { typography } from "@/theme/typography";
 
 export default function AdminDashboardScreen() {
   return (
-    <Screen>
-      <AppHeader title="Admin" subtitle="Centralized society operations dashboard." />
+    <BaseScreen title="Society home" subtitle="Daily operations for your society.">
       <View style={styles.stats}>
         <StatTile label="Open complaints" value="0" />
         <StatTile label="Active visits" value="0" />
       </View>
-      <EmptyState title="Operations overview" message="Admin metrics for residents, visitors, dues, polls, and amenities will appear here." />
-    </Screen>
+      <Card>
+        <Text style={styles.heading}>Residents</Text>
+        <Text style={styles.message}>Manage memberships, flats, and residents from the society directory.</Text>
+        <Button label="Open residents" onPress={() => router.push("/(admin)/residents")} />
+      </Card>
+      <Card>
+        <Text style={styles.heading}>Operations</Text>
+        <Text style={styles.message}>Track notices, staff, amenities, complaints, and other society workflows.</Text>
+        <Button label="Open operations" variant="secondary" onPress={() => router.push("/(admin)/operations")} />
+      </Card>
+    </BaseScreen>
   );
 }
 
@@ -22,5 +33,13 @@ const styles = StyleSheet.create({
   stats: {
     flexDirection: "row",
     gap: 12
+  },
+  heading: {
+    ...typography.heading,
+    color: colors.text
+  },
+  message: {
+    ...typography.body,
+    color: colors.textMuted
   }
 });

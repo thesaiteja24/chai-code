@@ -2,24 +2,39 @@ import { PropsWithChildren, useEffect } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { router, useSegments } from "expo-router";
 
+import { useCurrentIdentityQuery } from "@/hooks/queries/profile";
 import { hasSupabaseEnv } from "@/lib/env";
 import { supabase } from "@/lib/supabase";
-import { loadCurrentIdentity } from "@/services/memberships";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 import { useSessionStore } from "@/stores/sessionStore";
 
 const roleHome = {
+  "super-admin": "/(super-admin)/dashboard",
   resident: "/(resident)/home",
   guard: "/(guard)/dashboard",
+  staff: "/(staff)/dashboard",
   admin: "/(admin)/dashboard"
 } as const;
 
 export function BootstrapGate({ children }: PropsWithChildren) {
   const segments = useSegments();
-  const { session, membership, isBootstrapping, setBootstrapping, setMembership, setProfile, setSession } =
+  const {
+    session,
+    membership,
+    staffMember,
+    isSuperAdmin,
+    isBootstrapping,
+    setBootstrapping,
+    setMembership,
+    setPlatformAccess,
+    setProfile,
+    setSession,
+    setStaffMember
+  } =
     useSessionStore();
+  const identityQuery = useCurrentIdentityQuery(session?.user.id);
 
   useEffect(() => {
     if (!hasSupabaseEnv) {
@@ -38,24 +53,27 @@ export function BootstrapGate({ children }: PropsWithChildren) {
 
       setSession(data.session);
 
-      if (data.session?.user.id) {
-        const identity = await loadCurrentIdentity(data.session.user.id);
-        if (isMounted) {
-          setProfile(identity.profile);
-          setMembership(identity.membership);
-        }
-      }
-
-      if (isMounted) {
+      if (isMounted && !data.session) {
         setBootstrapping(false);
       }
     }
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
+
+      if (event === "SIGNED_IN") {
+        setProfile(null);
+        setMembership(null);
+        setPlatformAccess(false);
+        setStaffMember(null);
+        setBootstrapping(true);
+      }
+
       if (!nextSession) {
         setProfile(null);
         setMembership(null);
+        setPlatformAccess(false);
+        setStaffMember(null);
       }
     });
 
@@ -69,7 +87,23 @@ export function BootstrapGate({ children }: PropsWithChildren) {
       isMounted = false;
       listener.subscription.unsubscribe();
     };
-  }, [setBootstrapping, setMembership, setProfile, setSession]);
+  }, [setBootstrapping, setMembership, setPlatformAccess, setProfile, setSession, setStaffMember]);
+
+  useEffect(() => {
+    if (identityQuery.data) {
+      setProfile(identityQuery.data.profile);
+      setMembership(identityQuery.data.membership);
+      setPlatformAccess(identityQuery.data.isSuperAdmin);
+      setStaffMember(identityQuery.data.staffMember);
+      setBootstrapping(false);
+    }
+  }, [identityQuery.data, setBootstrapping, setMembership, setPlatformAccess, setProfile, setStaffMember]);
+
+  useEffect(() => {
+    if (session && identityQuery.isError) {
+      setBootstrapping(false);
+    }
+  }, [identityQuery.isError, session, setBootstrapping]);
 
   useEffect(() => {
     if (isBootstrapping) {
@@ -78,19 +112,28 @@ export function BootstrapGate({ children }: PropsWithChildren) {
 
     const group = segments[0];
     const isAuthRoute = group === "(auth)";
+    const appRole = isSuperAdmin
+      ? "super-admin"
+      : membership?.role === "staff" && staffMember?.staff_type.trim().toLowerCase() === "guard"
+        ? "guard"
+        : membership?.role;
 
-    if (!session || !membership) {
+    if (!session || (!appRole && !identityQuery.isFetching)) {
       if (!isAuthRoute) {
         router.replace("/(auth)/sign-in");
       }
       return;
     }
 
-    const expectedGroup = `(${membership.role})`;
-    if (group !== expectedGroup) {
-      router.replace(roleHome[membership.role]);
+    if (!appRole) {
+      return;
     }
-  }, [isBootstrapping, membership, segments, session]);
+
+    const expectedGroup = `(${appRole})`;
+    if (group !== expectedGroup) {
+      router.replace(roleHome[appRole]);
+    }
+  }, [identityQuery.isFetching, isBootstrapping, isSuperAdmin, membership, segments, session, staffMember]);
 
   if (!hasSupabaseEnv) {
     return (

@@ -5,7 +5,7 @@ volatile
 as $$
 declare
   v_time_ms bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
-  v_bytes bytea := gen_random_bytes(16);
+  v_bytes bytea := extensions.gen_random_bytes(16);
   v_hex text;
 begin
   v_bytes := set_byte(v_bytes, 0, ((v_time_ms >> 40) & 255)::int);
