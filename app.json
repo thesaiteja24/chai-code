@@ -23,7 +23,13 @@
       "expo-dev-client",
       "expo-router",
       "expo-secure-store",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Portl to scan visitor passes."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
