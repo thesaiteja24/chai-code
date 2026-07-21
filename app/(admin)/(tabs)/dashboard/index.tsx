@@ -18,12 +18,12 @@ export default function AdminDashboardScreen() {
       <Card>
         <Text style={styles.heading}>Residents</Text>
         <Text style={styles.message}>Manage memberships, flats, and residents from the society directory.</Text>
-        <Button label="Open residents" onPress={() => router.push("/(admin)/residents")} />
+        <Button label="Open residents" onPress={() => router.push("/(admin)/(tabs)/residents")} />
       </Card>
       <Card>
         <Text style={styles.heading}>Operations</Text>
         <Text style={styles.message}>Track notices, staff, amenities, complaints, and other society workflows.</Text>
-        <Button label="Open operations" variant="secondary" onPress={() => router.push("/(admin)/operations")} />
+        <Button label="Open operations" variant="secondary" onPress={() => router.push("/(admin)/(tabs)/operations")} />
       </Card>
     </BaseScreen>
   );

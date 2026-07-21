@@ -11,11 +11,11 @@ import { typography } from "@/theme/typography";
 import { useSessionStore } from "@/stores/sessionStore";
 
 const roleHome = {
-  "super-admin": "/(super-admin)/dashboard",
-  resident: "/(resident)/home",
-  guard: "/(guard)/dashboard",
-  staff: "/(staff)/dashboard",
-  admin: "/(admin)/dashboard"
+  "super-admin": "/(super-admin)/(tabs)/dashboard",
+  resident: "/(resident)/(tabs)/home",
+  guard: "/(guard)/(tabs)/dashboard",
+  staff: "/(staff)/(tabs)/dashboard",
+  admin: "/(admin)/(tabs)/dashboard"
 } as const;
 
 export function BootstrapGate({ children }: PropsWithChildren) {
