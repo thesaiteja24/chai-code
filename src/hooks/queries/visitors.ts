@@ -8,13 +8,20 @@ import {
   createPreapprovedVisitRequest,
   getActiveVisitEntriesRequest,
   getGuardVisitorRequestsRequest,
+  getGuardVisitorHistoryRequest,
   getResidentFlatsRequest,
+  getResidentVisitEntriesRequest,
+  getResidentVisitorsRequest,
   getResidentVisitorRequestsRequest,
   getSocietyFlatsRequest,
   getVisitHistoryRequest,
   markVisitorEntryRequest,
   markVisitorExitRequest,
-  rejectVisitorRequest
+  rejectVisitorRequest,
+  setResidentVisitorFavoriteRequest,
+  updatePreapprovedVisitRequest,
+  verifyVisitorPassPinRequest,
+  verifyVisitorPassTokenRequest
 } from "@/services/visitors";
 
 export function useResidentFlatsQuery(membershipId: string | undefined) {
@@ -31,6 +38,14 @@ export function useResidentVisitorRequestsQuery(membershipId: string | undefined
     queryFn: () => getResidentVisitorRequestsRequest(membershipId!),
     enabled: Boolean(membershipId),
     refetchInterval: 10_000
+  });
+}
+
+export function useResidentVisitorsQuery(membershipId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.visitors.residentProfiles(membershipId ?? ""),
+    queryFn: () => getResidentVisitorsRequest(membershipId!),
+    enabled: Boolean(membershipId)
   });
 }
 
@@ -51,11 +66,29 @@ export function useGuardVisitorRequestsQuery(societyId: string | undefined) {
   });
 }
 
+export function useGuardVisitorHistoryQuery(societyId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.visitors.guardHistory(societyId ?? ""),
+    queryFn: () => getGuardVisitorHistoryRequest(societyId!),
+    enabled: Boolean(societyId),
+    refetchInterval: 10_000
+  });
+}
+
 export function useActiveVisitEntriesQuery(societyId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.visitors.activeEntries(societyId ?? ""),
     queryFn: () => getActiveVisitEntriesRequest(societyId!),
     enabled: Boolean(societyId),
+    refetchInterval: 10_000
+  });
+}
+
+export function useResidentVisitEntriesQuery(membershipId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.visitors.residentEntries(membershipId ?? ""),
+    queryFn: () => getResidentVisitEntriesRequest(membershipId!),
+    enabled: Boolean(membershipId),
     refetchInterval: 10_000
   });
 }
@@ -69,7 +102,7 @@ export function useVisitHistoryQuery(societyId: string | undefined) {
   });
 }
 
-function useVisitorMutation<TVariables>(mutationFn: (variables: TVariables) => Promise<unknown>) {
+function useVisitorMutation<TVariables, TResult>(mutationFn: (variables: TVariables) => Promise<TResult>) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -82,8 +115,24 @@ export function useCreatePreapprovedVisitMutation() {
   return useVisitorMutation(createPreapprovedVisitRequest);
 }
 
+export function useUpdatePreapprovedVisitMutation() {
+  return useVisitorMutation(updatePreapprovedVisitRequest);
+}
+
 export function useCreateGuardVisitorRequestMutation() {
   return useVisitorMutation(createGuardVisitorRequest);
+}
+
+export function useSetResidentVisitorFavoriteMutation() {
+  return useVisitorMutation(({ visitorId, isFavorite }: { visitorId: string; isFavorite: boolean }) => setResidentVisitorFavoriteRequest(visitorId, isFavorite));
+}
+
+export function useVerifyVisitorPassTokenMutation() {
+  return useVisitorMutation(verifyVisitorPassTokenRequest);
+}
+
+export function useVerifyVisitorPassPinMutation() {
+  return useVisitorMutation(verifyVisitorPassPinRequest);
 }
 
 export function useApproveVisitorRequestMutation() {

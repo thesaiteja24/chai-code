@@ -3,7 +3,9 @@ import { supabase } from "@/lib/supabase";
 import type {
   CreateGuardRequestPayload,
   CreatePreapprovalPayload,
+  UpdatePreapprovalPayload,
   ResidentFlat,
+  ResidentVisitor,
   VisitEntry,
   VisitEntryDetails,
   Visitor,
@@ -61,6 +63,14 @@ async function hydrateVisitorRequests(requests: VisitorRequest[]): Promise<Visit
   });
 }
 
+async function expireVisitorRequests() {
+  const { error } = await supabase.rpc("expire_visitor_requests");
+
+  if (error) {
+    throw error;
+  }
+}
+
 export async function getResidentFlatsRequest(membershipId: string): Promise<ResidentFlat[]> {
   const { data, error } = await supabase
     .from("flat_members")
@@ -96,9 +106,11 @@ export async function getResidentVisitorRequestsRequest(membershipId: string): P
     return [];
   }
 
+  await expireVisitorRequests();
+
   const { data, error } = await supabase
     .from("visitor_requests")
-    .select("id, society_id, visitor_id, destination_flat_id, requested_by, request_source, status, purpose, expected_arrival_at, valid_from, valid_until, decided_by, decided_at, rejection_reason, created_at, updated_at")
+    .select("id, society_id, visitor_id, destination_flat_id, requested_by, request_source, status, purpose, security_notes, expected_arrival_at, valid_from, valid_until, guest_count, pass_token, pass_pin, arrived_at, decided_by, decided_at, rejection_reason, created_at, updated_at")
     .in("destination_flat_id", flats.map((flat) => flat.id))
     .order("created_at", { ascending: false });
 
@@ -109,13 +121,62 @@ export async function getResidentVisitorRequestsRequest(membershipId: string): P
   return hydrateVisitorRequests(data);
 }
 
+export async function getResidentVisitorsRequest(membershipId: string): Promise<ResidentVisitor[]> {
+  const { data, error } = await supabase
+    .from("resident_visitors")
+    .select("id, membership_id, flat_id, full_name, phone, visitor_type, company_name, vehicle_number, purpose, security_notes, guest_count, is_favorite, use_count, last_used_at, created_at, updated_at")
+    .eq("membership_id", membershipId)
+    .order("is_favorite", { ascending: false })
+    .order("last_used_at", { ascending: false });
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function setResidentVisitorFavoriteRequest(visitorId: string, isFavorite: boolean) {
+  const { data, error } = await supabase
+    .from("resident_visitors")
+    .update({ is_favorite: isFavorite, updated_at: new Date().toISOString() })
+    .eq("id", visitorId)
+    .select("id")
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
 export async function getGuardVisitorRequestsRequest(societyId: string): Promise<VisitorRequestDetails[]> {
+  await expireVisitorRequests();
+
   const { data, error } = await supabase
     .from("visitor_requests")
-    .select("id, society_id, visitor_id, destination_flat_id, requested_by, request_source, status, purpose, expected_arrival_at, valid_from, valid_until, decided_by, decided_at, rejection_reason, created_at, updated_at")
+    .select("id, society_id, visitor_id, destination_flat_id, requested_by, request_source, status, purpose, security_notes, expected_arrival_at, valid_from, valid_until, guest_count, pass_token, pass_pin, arrived_at, decided_by, decided_at, rejection_reason, created_at, updated_at")
     .eq("society_id", societyId)
     .in("status", ["pending", "approved"])
     .order("created_at", { ascending: false });
+
+  if (error) {
+    throw error;
+  }
+
+  return hydrateVisitorRequests(data);
+}
+
+export async function getGuardVisitorHistoryRequest(societyId: string): Promise<VisitorRequestDetails[]> {
+  await expireVisitorRequests();
+
+  const { data, error } = await supabase
+    .from("visitor_requests")
+    .select("id, society_id, visitor_id, destination_flat_id, requested_by, request_source, status, purpose, security_notes, expected_arrival_at, valid_from, valid_until, guest_count, pass_token, pass_pin, arrived_at, decided_by, decided_at, rejection_reason, created_at, updated_at")
+    .eq("society_id", societyId)
+    .order("created_at", { ascending: false })
+    .limit(100);
 
   if (error) {
     throw error;
@@ -151,6 +212,37 @@ export async function getActiveVisitEntriesRequest(societyId: string): Promise<V
   });
 }
 
+export async function getResidentVisitEntriesRequest(membershipId: string): Promise<VisitEntryDetails[]> {
+  const flats = await getResidentFlatsRequest(membershipId);
+  if (flats.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await supabase
+    .from("visit_entries")
+    .select("id, society_id, visitor_request_id, visitor_id, flat_id, entry_gate_id, exit_gate_id, entered_by, exited_by, entered_at, exited_at, entry_method, notes")
+    .in("flat_id", flats.map((flat) => flat.id))
+    .order("entered_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    throw error;
+  }
+
+  const [visitors, entryFlats] = await Promise.all([
+    getVisitorsByIdsRequest([...new Set(data.map((entry) => entry.visitor_id))]),
+    getFlatsByIdsRequest([...new Set(data.map((entry) => entry.flat_id))])
+  ]);
+  const visitorsById = new Map(visitors.map((visitor) => [visitor.id, visitor]));
+  const flatsById = new Map(entryFlats.map((flat) => [flat.id, flat]));
+
+  return data.flatMap((entry) => {
+    const visitor = visitorsById.get(entry.visitor_id);
+    const flat = flatsById.get(entry.flat_id);
+    return visitor && flat ? [{ ...entry, visitor, flat }] : [];
+  });
+}
+
 export async function getVisitHistoryRequest(societyId: string): Promise<VisitEntryDetails[]> {
   const { data, error } = await supabase
     .from("visit_entries")
@@ -178,7 +270,7 @@ export async function getVisitHistoryRequest(societyId: string): Promise<VisitEn
   });
 }
 
-export async function createPreapprovedVisitRequest(payload: CreatePreapprovalPayload) {
+export async function createPreapprovedVisitRequest(payload: CreatePreapprovalPayload): Promise<VisitorRequest> {
   const { data, error } = await supabase.rpc("create_preapproved_visit", {
     p_flat_id: payload.flatId,
     p_visitor_name: payload.visitorName,
@@ -188,14 +280,17 @@ export async function createPreapprovedVisitRequest(payload: CreatePreapprovalPa
     p_valid_until: payload.validUntil,
     p_purpose: payload.purpose ?? null,
     p_vehicle_number: payload.vehicleNumber ?? null,
-    p_company_name: payload.companyName ?? null
+    p_company_name: payload.companyName ?? null,
+    p_guest_count: payload.guestCount ?? 1,
+    p_expected_arrival_at: payload.expectedArrivalAt ?? null,
+    p_security_notes: payload.securityNotes ?? null
   });
 
   if (error) {
     throw error;
   }
 
-  return data;
+  return data as VisitorRequest;
 }
 
 export async function createGuardVisitorRequest(payload: CreateGuardRequestPayload) {
@@ -207,8 +302,9 @@ export async function createGuardVisitorRequest(payload: CreateGuardRequestPaylo
     p_purpose: payload.purpose ?? null,
     p_vehicle_number: payload.vehicleNumber ?? null,
     p_company_name: payload.companyName ?? null,
-    p_expected_arrival_at: new Date().toISOString(),
-    p_valid_until: payload.validUntil
+    p_expected_arrival_at: payload.expectedArrivalAt ?? new Date().toISOString(),
+    p_valid_until: payload.validUntil,
+    p_security_notes: payload.securityNotes ?? null
   });
 
   if (error) {
@@ -216,6 +312,29 @@ export async function createGuardVisitorRequest(payload: CreateGuardRequestPaylo
   }
 
   return data;
+}
+
+export async function updatePreapprovedVisitRequest(payload: UpdatePreapprovalPayload): Promise<VisitorRequest> {
+  const { data, error } = await supabase.rpc("update_preapproved_visit", {
+    p_request_id: payload.requestId,
+    p_visitor_name: payload.visitorName,
+    p_visitor_phone: payload.visitorPhone ?? null,
+    p_visitor_type: payload.visitorType,
+    p_valid_from: payload.validFrom,
+    p_valid_until: payload.validUntil,
+    p_purpose: payload.purpose ?? null,
+    p_vehicle_number: payload.vehicleNumber ?? null,
+    p_company_name: payload.companyName ?? null,
+    p_guest_count: payload.guestCount ?? 1,
+    p_expected_arrival_at: payload.expectedArrivalAt ?? null,
+    p_security_notes: payload.securityNotes ?? null
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data as VisitorRequest;
 }
 
 export async function approveVisitorRequest(requestId: string) {
@@ -256,6 +375,30 @@ export async function markVisitorEntryRequest(requestId: string) {
   }
 
   return data;
+}
+
+async function hydrateVerifiedPass(request: VisitorRequest): Promise<VisitorRequestDetails> {
+  const [details] = await hydrateVisitorRequests([request]);
+  if (!details) {
+    throw new Error("Visitor details could not be loaded");
+  }
+  return details;
+}
+
+export async function verifyVisitorPassTokenRequest(passToken: string): Promise<VisitorRequestDetails> {
+  const { data, error } = await supabase.rpc("verify_visitor_pass", { p_pass_token: passToken });
+  if (error) {
+    throw error;
+  }
+  return hydrateVerifiedPass(data);
+}
+
+export async function verifyVisitorPassPinRequest(passPin: string): Promise<VisitorRequestDetails> {
+  const { data, error } = await supabase.rpc("verify_visitor_pass_pin", { p_pass_pin: passPin });
+  if (error) {
+    throw error;
+  }
+  return hydrateVerifiedPass(data);
 }
 
 export async function markVisitorExitRequest(entryId: string) {
